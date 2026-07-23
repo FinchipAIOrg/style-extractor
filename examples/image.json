@@ -1,0 +1,13 @@
+{
+  "mode": "image",
+  "lang": "auto",
+  "path": "examples/sample_gradient.png",
+  "observations": {
+    "composition": "five horizontal color bands stacked edge to edge, no visible subject",
+    "subject": "abstract color-field study, no figures or objects",
+    "lighting": "flat, uniform lighting with no shadows or gradients within a band",
+    "color_mood": "bold primary-and-secondary hues in confident, saturated blocks",
+    "medium": "digitally generated flat color raster",
+    "texture": "perfectly smooth, no visible grain or brush texture"
+  }
+}

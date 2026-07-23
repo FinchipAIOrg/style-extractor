@@ -1,0 +1,81 @@
+{
+  "name": "style-extractor",
+  "version": "0.1.0",
+  "description": "A callable, offline Skill that EXTRACTS a reusable style description from either an article or an image, using only the Python standard library. Article mode measures CJK-aware structure/lexicon/rhythm/voice/device metrics and synthesizes a style_card and style_prompt. Image mode parses real PNG/JPEG/GIF header bytes (plus a decoded dominant palette for supported PNGs) and merges them with agent-supplied semantic observations. This Skill only describes style; it never generates a similar article or an image. No network, no API keys.",
+  "entrypoint": "style_extractor.py",
+  "runtime": {
+    "type": "python",
+    "python": ">=3.9",
+    "command": "python3 style_extractor.py",
+    "dependencies": "requirements.txt"
+  },
+  "permissions": {
+    "network": false,
+    "filesystem_write": [],
+    "environment_variables": []
+  },
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["article", "image"]
+      },
+      "text": {
+        "type": "string",
+        "description": "Required for mode 'article'. The full article text to analyse."
+      },
+      "lang": {
+        "type": "string",
+        "enum": ["auto", "zh", "en"],
+        "description": "Optional for both modes. Defaults to 'auto' (detected from the text, or from observation values in image mode)."
+      },
+      "path": {
+        "type": "string",
+        "description": "Optional for mode 'image'. Local filesystem path to a PNG, JPEG, or GIF file whose header bytes are parsed for objective facts. Either 'path', 'observations', or both must be given."
+      },
+      "observations": {
+        "type": "object",
+        "description": "Optional for mode 'image'. Semantic facts only a viewer can judge, supplied by the calling multimodal agent. Unknown keys are ignored (reported in notes); all listed keys are optional strings.",
+        "properties": {
+          "composition": { "type": "string" },
+          "subject": { "type": "string" },
+          "lighting": { "type": "string" },
+          "color_mood": { "type": "string" },
+          "medium": { "type": "string" },
+          "era": { "type": "string" },
+          "texture": { "type": "string" },
+          "camera": { "type": "string" }
+        }
+      }
+    },
+    "required": ["mode"]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": { "type": "boolean" },
+      "skill": { "type": "string" },
+      "version": { "type": "string" },
+      "mode": { "type": "string" },
+      "data": { "type": "object" },
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "required": ["ok", "skill", "version"]
+  },
+  "compliance_notes": [
+    "Extraction only — this Skill describes style; it does not generate, rewrite, or render an article or an image.",
+    "Do not use this Skill's output to impersonate a living author's writing or a living artist's visual style; style_prompt describes style/composition/colour only and never a copyrighted character.",
+    "This Skill runs fully offline: it makes no network calls and reads no API keys or credentials.",
+    "Image-mode file facts (dimensions, container format, palette) are parsed from real file bytes with the standard library only; nothing about an image is guessed. Unsupported or undecodable pixels are reported as a null palette or an UNSUPPORTED_FORMAT error, never fabricated.",
+    "Image-mode semantic fields (composition, subject, lighting, etc.) come only from the caller-supplied 'observations' object; the Skill itself never looks at pixels to judge subject matter.",
+    "Output is deterministic: identical input always produces byte-identical output.",
+    "Errors are returned as a structured envelope with ok=false and an error.code; a Python traceback is never emitted."
+  ]
+}

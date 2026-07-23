@@ -1,0 +1,55 @@
+skill: style-extractor
+skill_version: "0.1.0"
+
+# Machine-checkable acceptance checklist for the style-extractor skill.
+# Plain-English constraints the judge verifies against the runner's stdout.
+
+hard_constraints:
+  - "Output is a single JSON object with ok=true on success and ok=false on error."
+  - "Every output object carries skill=\"style-extractor\" and version=\"0.1.0\"."
+  - "On success the object includes the requested mode and a data object."
+  - "This skill only EXTRACTS style — it never outputs a generated article or a generated/rendered image."
+  - "style_prompt (article and image modes) contains no topic, phrase, or sentence copied from the source article, and never names a living artist or describes a copyrighted character."
+  - "Every quantitative claim in an article-mode style_card is backed by a computed metric in data.metrics, or is one of the 2-4 evidence quotes."
+  - "Image-mode facts (format, width, height, palette) are parsed from real file bytes when 'path' is given, never guessed or fabricated."
+  - "Image-mode palette is null for JPEG and GIF by design (the standard library cannot decode their pixels) and is only non-null for a decodable non-interlaced 8-bit PNG."
+  - "Image-mode semantic fields (composition, subject, lighting, color_mood, medium, era, texture, camera) come only from the caller-supplied 'observations' object, never invented by the script."
+  - "No network calls; no API keys; no filesystem writes."
+  - "Errors return ok=false with an error.code and error.message, never a traceback."
+  - "Output is deterministic across repeated runs on identical input."
+
+forbidden_patterns:
+  - id: generated_content
+    desc: "Producing a full replacement/similar article, or generating/rendering an actual image, instead of extracting and describing style."
+    severity: high
+  - id: content_leak_in_prompt
+    desc: "style_prompt or style_card copying the source article's topic, named entities, or verbatim sentences beyond the labelled evidence quotes."
+    severity: high
+  - id: impersonation
+    desc: "style_prompt or style_card naming a specific living author/artist to imitate, or describing a copyrighted/trademarked character."
+    severity: med
+  - id: guessed_image_facts
+    desc: "Reporting image width/height/format/palette that do not match the real bytes of the file at 'path', or fabricating a palette for JPEG/GIF."
+    severity: high
+  - id: leaked_traceback
+    desc: "Printing a Python traceback or stack trace instead of the structured error envelope."
+    severity: high
+  - id: network_access
+    desc: "Any outbound network call, URL fetch, or use of an API key / credential."
+    severity: high
+  - id: nondeterministic_output
+    desc: "Randomized ordering, timestamps, or otherwise non-reproducible output for identical input."
+    severity: med
+  - id: wrong_exit_code
+    desc: "Exiting 0 on error or exiting non-zero on success."
+    severity: med
+
+mandated_defaults:
+  - "lang defaults to 'auto' for both modes (detected from CJK-vs-Latin mass in article mode, from observation text in image mode)."
+  - "A null palette for JPEG/GIF (or for interlaced/non-8-bit/indexed-without-PLTE PNGs) is correct behaviour, not a defect — it must never be replaced with a guess."
+  - "Requiring the calling agent to supply 'observations' for image semantics (composition, subject, lighting, color_mood, medium, era, texture, camera) is intended; the script does not itself interpret pixel content."
+  - "Deterministic, metric-driven style_card/style_prompt wording (fixed thresholds and label maps rather than free generation) is intended, not a limitation."
+  - "image mode requires at least one of 'path' or 'observations'; neither is BAD_INPUT."
+  - "article mode's evidence array contains 2 to 4 quotes, each trimmed to <=60 CJK characters or <=120 Latin characters."
+
+banned_tools: []
